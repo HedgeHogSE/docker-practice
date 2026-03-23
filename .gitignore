@@ -1,4 +1,7 @@
 .env
+.venv
 
 pg_data/
 mongo_data/
+
+.idea

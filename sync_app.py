@@ -101,15 +101,31 @@ def transform_and_load(rows):
 
     client.close()
 
+def get_last_sync_time():
+    try:
+        client = MongoClient(MONGO_URI)
+        db = client['analytics_db']
+
+        db.customers.createIndex({ "synced_at": -1 })
+
+        last_record = db['customers'].find_one(
+            sort=[("synced_at", -1)]
+        )
+        client.close()
+        return last_record['synced_at'] if last_record else datetime(1970, 1, 1)
+    except Exception:
+        return datetime(1970, 1, 1)
+
 def main():
-    print("Starting sync task...")
-    
-    last_sync = datetime(1970, 1, 1) 
-    
+
+    last_sync = get_last_sync_time()
+
     try:
         rows = get_data_from_pg(last_sync)
-        transform_and_load(rows)
-        print("Success.")
+        if rows:
+            transform_and_load(rows)
+        else:
+            print("No new changes found.")
     except Exception as e:
         print(f"Error: {e}")
 
